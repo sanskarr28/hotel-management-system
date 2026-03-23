@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Rooms · Admin</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div><span class="brand-icon">✦</span> <span class="brand-name">Grand Horizon</span></div>
+            <small>Admin Panel</small>
+        </div>
+        <ul class="sidebar-nav">
+            <li><a href="admin-dashboard.html">📊 Dashboard</a></li>
+            <li><a href="admin-bookings.html">📋 Bookings</a></li>
+            <li><a href="admin-rooms.html" class="active">🏠 Rooms</a></li>
+            <li><a href="admin-users.html">👥 Users</a></li>
+            <li class="sep"></li>
+            <li><a href="../index.html">🌐 View Site</a></li>
+            <li><a href="#" onclick="adminLogout()">🚪 Logout</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="dashboard-header">
+            <div>
+                <h1>Room Management</h1>
+                <p style="color:var(--gray); font-size:0.85rem;">Add, edit or manage hotel rooms</p>
+            </div>
+            <button class="btn-primary" style="padding:0.7rem 1.5rem;" onclick="openAddModal()">+ Add Room</button>
+        </div>
+
+        <div id="alertBox"></div>
+
+        <!-- Room Types Summary -->
+        <div class="stat-cards" id="typeCards" style="margin-bottom:2rem;"></div>
+
+        <!-- Rooms Table -->
+        <div class="table-container">
+            <div class="table-header">
+                <h3>All Rooms</h3>
+                <span id="roomCount" style="color:var(--gray); font-size:0.85rem;"></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Room ID</th>
+                        <th>Room No.</th>
+                        <th>Type</th>
+                        <th>Capacity</th>
+                        <th>Price/Night</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="roomsBody">
+                    <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--gray);">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<!-- Add Room Modal -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2>Add New Room</h2>
+        <div id="modalAlert"></div>
+        <div class="form-group">
+            <label>Room Number</label>
+            <input type="text" id="newRoom" placeholder="e.g. 105">
+        </div>
+        <div class="form-group">
+            <label>Room Type</label>
+            <select id="newType"></select>
+        </div>
+        <div class="form-group">
+            <label>Status</label>
+            <select id="newStatus">
+                <option value="available">Available</option>
+                <option value="maintenance">Maintenance</option>
+            </select>
+        </div>
+        <button class="btn-submit" onclick="addRoom()">Add Room</button>
+    </div>
+</div>
+
+<!-- Edit Room Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeEditModal()">✕</button>
+        <h2>Edit Room</h2>
+        <div id="editAlert"></div>
+        <input type="hidden" id="editId">
+        <div class="form-group">
+            <label>Room Number</label>
+            <input type="text" id="editRoom">
+        </div>
+        <div class="form-group">
+            <label>Room Type</label>
+            <select id="editType"></select>
+        </div>
+        <div class="form-group">
+            <label>Status</label>
+            <select id="editStatus">
+                <option value="available">Available</option>
+                <option value="booked">Booked</option>
+                <option value="maintenance">Maintenance</option>
+            </select>
+        </div>
+        <button class="btn-submit" onclick="saveEdit()">Save Changes</button>
+    </div>
+</div>
+
+<script src="../js/main.js"></script>
+<script>
+    if (!isAdmin()) window.location.href = '/pages/admin-login.html';
+
+    let roomTypes = [];
+
+    async function adminFetch(url, options = {}) {
+        const token = getAdminToken();
+        const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...(options.headers || {}) };
+        const res = await fetch(url, { ...options, headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        return data;
+    }
+
+    async function loadData() {
+        roomTypes = await adminFetch('/api/rooms/types');
+        const rooms = await adminFetch('/api/rooms');
+
+        // Type cards
+        document.getElementById('typeCards').innerHTML = roomTypes.map(t => `
+            <div class="stat-card">
+                <div class="label">${t.type_name}</div>
+                <div class="value" style="font-size:1.3rem;">₹${Number(t.price).toLocaleString('en-IN')}</div>
+                <div class="sub">Capacity: ${t.capacity}</div>
+            </div>
+        `).join('');
+
+        // Populate type selects
+        const typeOpts = roomTypes.map(t => `<option value="${t.type_id}">${t.type_name}</option>`).join('');
+        document.getElementById('newType').innerHTML = typeOpts;
+        document.getElementById('editType').innerHTML = typeOpts;
+
+        document.getElementById('roomCount').textContent = `${rooms.length} room(s)`;
+        document.getElementById('roomsBody').innerHTML = rooms.map(r => `
+            <tr>
+                <td>#${r.room_id}</td>
+                <td><strong>Room ${r.room}</strong></td>
+                <td>${r.type_name}</td>
+                <td>${r.capacity} guests</td>
+                <td>${formatINR(r.price)} / night</td>
+                <td>${badge(r.status)}</td>
+                <td>
+                    <button class="btn-sm btn-edit" onclick="openEdit(${r.room_id},'${r.room}',${r.type_id},'${r.status}')">Edit</button>
+                    <button class="btn-sm btn-delete" onclick="deleteRoom(${r.room_id})">Delete</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function openAddModal() {
+        document.getElementById('addModal').classList.add('open');
+    }
+    function closeModal() {
+        document.getElementById('addModal').classList.remove('open');
+    }
+
+    async function addRoom() {
+        const alert = document.getElementById('modalAlert');
+        const room = document.getElementById('newRoom').value.trim();
+        const type_id = document.getElementById('newType').value;
+        const status = document.getElementById('newStatus').value;
+        if (!room) return showAlert(alert, 'Enter room number');
+        try {
+            await adminFetch('/api/rooms', { method: 'POST', body: JSON.stringify({ room, type_id, status }) });
+            closeModal();
+            showAlert(document.getElementById('alertBox'), 'Room added successfully.', 'success');
+            loadData();
+        } catch(e) {
+            showAlert(alert, e.message);
+        }
+    }
+
+    function openEdit(id, room, typeId, status) {
+        document.getElementById('editId').value = id;
+        document.getElementById('editRoom').value = room;
+        document.getElementById('editType').value = typeId;
+        document.getElementById('editStatus').value = status;
+        document.getElementById('editModal').classList.add('open');
+    }
+    function closeEditModal() {
+        document.getElementById('editModal').classList.remove('open');
+    }
+
+    async function saveEdit() {
+        const alert = document.getElementById('editAlert');
+        const id = document.getElementById('editId').value;
+        const room = document.getElementById('editRoom').value.trim();
+        const type_id = document.getElementById('editType').value;
+        const status = document.getElementById('editStatus').value;
+        try {
+            await adminFetch(`/api/rooms/${id}`, { method: 'PUT', body: JSON.stringify({ room, type_id, status }) });
+            closeEditModal();
+            showAlert(document.getElementById('alertBox'), 'Room updated.', 'success');
+            loadData();
+        } catch(e) {
+            showAlert(alert, e.message);
+        }
+    }
+
+    async function deleteRoom(id) {
+        if (!confirm(`Delete room #${id}? This cannot be undone.`)) return;
+        try {
+            await adminFetch(`/api/rooms/${id}`, { method: 'DELETE' });
+            showAlert(document.getElementById('alertBox'), 'Room deleted.', 'success');
+            loadData();
+        } catch(e) {
+            showAlert(document.getElementById('alertBox'), e.message);
+        }
+    }
+
+    loadData();
+</script>
+</body>
+</html>

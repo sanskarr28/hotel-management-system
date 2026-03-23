@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard · Grand Horizon</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div><span class="brand-icon">✦</span> <span class="brand-name">Grand Horizon</span></div>
+            <small>Admin Panel</small>
+        </div>
+        <ul class="sidebar-nav">
+            <li><a href="admin-dashboard.html" class="active">📊 Dashboard</a></li>
+            <li><a href="admin-bookings.html">📋 Bookings</a></li>
+            <li><a href="admin-rooms.html">🏠 Rooms</a></li>
+            <li><a href="admin-users.html">👥 Users</a></li>
+            <li class="sep"></li>
+            <li><a href="../index.html">🌐 View Site</a></li>
+            <li><a href="#" onclick="adminLogout()">🚪 Logout</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main -->
+    <main class="main-content">
+        <div class="dashboard-header">
+            <div>
+                <h1>Dashboard</h1>
+                <p style="color:var(--gray); font-size:0.85rem;">Hotel overview & statistics</p>
+            </div>
+            <span id="adminName" style="color:var(--gold); font-family:var(--font-display); font-size:1.1rem;"></span>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="stat-cards" id="statCards">
+            <div class="stat-card skeleton" style="height:100px;"></div>
+            <div class="stat-card skeleton" style="height:100px;"></div>
+            <div class="stat-card skeleton" style="height:100px;"></div>
+            <div class="stat-card skeleton" style="height:100px;"></div>
+            <div class="stat-card skeleton" style="height:100px;"></div>
+            <div class="stat-card skeleton" style="height:100px;"></div>
+            <div class="stat-card skeleton" style="height:100px;"></div>
+        </div>
+
+        <!-- Recent Bookings -->
+        <div class="table-container">
+            <div class="table-header">
+                <h3>Recent Bookings</h3>
+                <a href="admin-bookings.html" style="color:var(--gold); font-size:0.8rem; letter-spacing:0.1em;">View All →</a>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Guest</th>
+                        <th>Room</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="recentBookings">
+                    <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--gray);">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script src="../js/main.js"></script>
+<script>
+    if (!isAdmin()) window.location.href = '/pages/admin-login.html';
+
+    const adminData = JSON.parse(localStorage.getItem('adminData') || '{}');
+    document.getElementById('adminName').textContent = adminData.username || 'Admin';
+
+    // Override apiFetch to use admin token
+    async function adminFetch(url, options = {}) {
+        const token = getAdminToken();
+        const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...(options.headers || {}) };
+        const res = await fetch(url, { ...options, headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        return data;
+    }
+
+    async function loadDashboard() {
+        try {
+            const data = await adminFetch('/api/admin/dashboard');
+            const s = data.stats;
+            document.getElementById('statCards').innerHTML = `
+                <div class="stat-card">
+                    <div class="label">Total Revenue</div>
+                    <div class="value" style="font-size:1.5rem;">₹${Number(s.totalRevenue).toLocaleString('en-IN')}</div>
+                    <div class="sub">From approved bookings</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Total Bookings</div>
+                    <div class="value">${s.totalBookings}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Pending</div>
+                    <div class="value" style="color:var(--warning);">${s.pendingBookings}</div>
+                    <div class="sub">Awaiting approval</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Approved</div>
+                    <div class="value" style="color:var(--success);">${s.approvedBookings}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Total Rooms</div>
+                    <div class="value">${s.totalRooms}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Available</div>
+                    <div class="value" style="color:var(--success);">${s.availableRooms}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Total Users</div>
+                    <div class="value">${s.totalUsers}</div>
+                </div>
+            `;
+
+            document.getElementById('recentBookings').innerHTML = data.recentBookings.map(b => `
+                <tr>
+                    <td><strong>#${b.booking_id}</strong></td>
+                    <td>${b.user_name}</td>
+                    <td>Room ${b.room} (${b.type_name})</td>
+                    <td>${formatDate(b.check_in)}</td>
+                    <td>${formatDate(b.check_out)}</td>
+                    <td>${formatINR(b.amount)}</td>
+                    <td>${badge(b.status)}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--gray);">No bookings yet</td></tr>';
+        } catch(e) {
+            console.error(e);
+        }
+    }
+
+    loadDashboard();
+</script>
+</body>
+</html>

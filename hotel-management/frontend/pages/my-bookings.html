@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings · Grand Horizon Hotel</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body class="user-layout">
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand"><span class="brand-icon">✦</span><span class="brand-name">Grand Horizon</span></div>
+        <ul class="nav-links">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="rooms.html">Rooms</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="my-bookings.html" class="active">My Bookings</a></li>
+        </ul>
+        <div class="nav-auth">
+            <span id="userName" style="color:var(--gold-light); font-size:0.85rem;"></span>
+            <button class="btn-primary" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="user-dash-content">
+        <div class="dashboard-header">
+            <div>
+                <p class="greeting">Welcome back, <span id="greetName">Guest</span></p>
+                <p style="color:var(--gray); font-size:0.85rem;">Manage your reservations</p>
+            </div>
+            <a href="rooms.html" class="btn-primary" style="display:inline-block; padding:0.7rem 1.5rem;">+ Book a Room</a>
+        </div>
+
+        <div id="alertBox"></div>
+
+        <!-- Stats -->
+        <div class="stat-cards" id="statsRow"></div>
+
+        <!-- Bookings Table -->
+        <div class="table-container">
+            <div class="table-header">
+                <h3>My Reservations</h3>
+                <span id="bookingCount" style="color:var(--gray); font-size:0.85rem;"></span>
+            </div>
+            <div id="loadingMsg" style="padding:2rem; text-align:center; color:var(--gray);">Loading your bookings...</div>
+            <table id="bookingsTable" style="display:none;">
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Room</th>
+                        <th>Type</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="bookingsBody"></tbody>
+            </table>
+            <div id="emptyBookings" style="display:none; padding:3rem; text-align:center;">
+                <p style="font-size:2.5rem;">🏨</p>
+                <h3 style="font-family:var(--font-display); color:var(--navy); font-size:1.6rem;">No Bookings Yet</h3>
+                <p style="color:var(--gray); margin-bottom:1.5rem;">Explore our rooms and make your first reservation.</p>
+                <a href="rooms.html" class="btn-outline">Browse Rooms</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        // Auth guard
+        if (!isLoggedIn()) window.location.href = '/pages/login.html';
+
+        const user = getUser();
+        document.getElementById('greetName').textContent = user?.name?.split(' ')[0] || 'Guest';
+        document.getElementById('userName').textContent = user?.name || '';
+
+        async function loadBookings() {
+            try {
+                const bookings = await apiFetch('/api/bookings/my');
+                document.getElementById('loadingMsg').style.display = 'none';
+
+                // Stats
+                const total = bookings.length;
+                const approved = bookings.filter(b => b.status === 'approved').length;
+                const pending = bookings.filter(b => b.status === 'pending').length;
+                const totalSpent = bookings.filter(b => b.payment_status === 'completed').reduce((s, b) => s + b.amount, 0);
+
+                document.getElementById('statsRow').innerHTML = `
+                    <div class="stat-card"><div class="label">Total Bookings</div><div class="value">${total}</div></div>
+                    <div class="stat-card"><div class="label">Approved</div><div class="value">${approved}</div></div>
+                    <div class="stat-card"><div class="label">Pending</div><div class="value">${pending}</div></div>
+                    <div class="stat-card"><div class="label">Total Spent</div><div class="value" style="font-size:1.4rem;">${formatINR(totalSpent)}</div></div>
+                `;
+
+                document.getElementById('bookingCount').textContent = `${total} reservation(s)`;
+
+                if (!bookings.length) {
+                    document.getElementById('emptyBookings').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('bookingsTable').style.display = 'table';
+                document.getElementById('bookingsBody').innerHTML = bookings.map(b => `
+                    <tr>
+                        <td><strong>#${b.booking_id}</strong></td>
+                        <td>Room ${b.room}</td>
+                        <td>${b.type_name}</td>
+                        <td>${formatDate(b.check_in)}</td>
+                        <td>${formatDate(b.check_out)}</td>
+                        <td>${formatINR(b.amount)}</td>
+                        <td>${badge(b.status)}</td>
+                        <td>${badge(b.payment_status || 'pending')}</td>
+                        <td>
+                            ${b.status === 'pending' ? `<button class="btn-sm btn-reject" onclick="cancelBooking(${b.booking_id})">Cancel</button>` : '-'}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch(e) {
+                document.getElementById('loadingMsg').textContent = 'Failed to load bookings. ' + e.message;
+            }
+        }
+
+        async function cancelBooking(id) {
+            if (!confirm('Cancel this booking?')) return;
+            try {
+                await apiFetch(`/api/bookings/${id}`, { method: 'DELETE' });
+                showAlert(document.getElementById('alertBox'), 'Booking cancelled.', 'success');
+                loadBookings();
+            } catch(e) {
+                showAlert(document.getElementById('alertBox'), e.message);
+            }
+        }
+
+        loadBookings();
+    </script>
+</body>
+</html>

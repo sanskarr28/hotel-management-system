@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login · Grand Horizon</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body style="background:var(--navy); min-height:100vh; display:flex; align-items:center; justify-content:center;">
+
+<div class="form-container" style="margin:0; background:white;">
+    <div class="form-header">
+        <a href="../index.html" style="display:block; margin-bottom:1rem; color:var(--gold); font-size:0.8rem; letter-spacing:0.2em; text-transform:uppercase;">← Grand Horizon</a>
+        <span class="section-eyebrow">Staff Portal</span>
+        <h1>Admin Login</h1>
+        <p style="color:var(--gray); font-size:0.85rem; margin-top:0.5rem;">Default: admin / admin123</p>
+    </div>
+    <div id="alertBox"></div>
+    <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="admin" value="admin">
+    </div>
+    <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" value="admin123">
+    </div>
+    <button class="btn-submit" onclick="doAdminLogin()">Sign In as Admin</button>
+    <div class="form-link"><a href="login.html">← Guest Login</a></div>
+</div>
+
+<script src="../js/main.js"></script>
+<script>
+    if (isAdmin()) window.location.href = '/pages/admin-dashboard.html';
+
+    async function doAdminLogin() {
+        const alert = document.getElementById('alertBox');
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        if (!username || !password) return showAlert(alert, 'Enter username and password');
+        try {
+            const data = await apiFetch('/api/admin/login', {
+                method: 'POST',
+                body: JSON.stringify({ username, password })
+            });
+            localStorage.setItem('adminToken', data.token);
+            localStorage.setItem('adminData', JSON.stringify(data.admin));
+            showAlert(alert, 'Login successful!', 'success');
+            setTimeout(() => window.location.href = '/pages/admin-dashboard.html', 800);
+        } catch(err) {
+            showAlert(alert, err.message);
+        }
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') doAdminLogin(); });
+</script>
+</body>
+</html>

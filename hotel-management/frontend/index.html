@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Horizon Hotel</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- NAV -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand">
+            <span class="brand-icon">✦</span>
+            <span class="brand-name">Grand Horizon</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html" class="active">Home</a></li>
+            <li><a href="pages/rooms.html">Rooms</a></li>
+            <li><a href="pages/services.html">Services</a></li>
+            <li><a href="pages/about.html">About</a></li>
+            <li><a href="pages/contact.html">Contact</a></li>
+        </ul>
+        <div class="nav-auth" id="navAuth">
+            <a href="pages/login.html" class="btn-ghost">Login</a>
+            <a href="pages/register.html" class="btn-primary">Book Now</a>
+        </div>
+        <div class="hamburger" onclick="toggleMenu()">☰</div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <p class="hero-tagline">Est. 1924 · A Legacy of Luxury</p>
+            <h1 class="hero-title">Where Every Stay<br><em>Becomes a Story</em></h1>
+            <p class="hero-sub">Experience unparalleled hospitality in the heart of elegance. Each room is a sanctuary crafted for the discerning traveller.</p>
+            
+            <!-- BOOKING BAR -->
+            <div class="booking-bar">
+                <div class="booking-field">
+                    <label>Check In</label>
+                    <input type="date" id="heroCheckIn" min="">
+                </div>
+                <div class="booking-divider"></div>
+                <div class="booking-field">
+                    <label>Check Out</label>
+                    <input type="date" id="heroCheckOut" min="">
+                </div>
+                <button class="btn-book" onclick="searchRooms()">Search Rooms</button>
+            </div>
+        </div>
+        <div class="scroll-hint">
+            <span>Scroll to explore</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats-bar">
+        <div class="stat">
+            <span class="stat-number">9</span>
+            <span class="stat-label">Room Categories</span>
+        </div>
+        <div class="stat-sep">|</div>
+        <div class="stat">
+            <span class="stat-number">100+</span>
+            <span class="stat-label">Happy Guests</span>
+        </div>
+        <div class="stat-sep">|</div>
+        <div class="stat">
+            <span class="stat-number">24/7</span>
+            <span class="stat-label">Concierge</span>
+        </div>
+        <div class="stat-sep">|</div>
+        <div class="stat">
+            <span class="stat-number">5★</span>
+            <span class="stat-label">Rated Service</span>
+        </div>
+    </section>
+
+    <!-- ROOM TYPES -->
+    <section class="section room-types-section">
+        <div class="section-header">
+            <p class="section-eyebrow">Accommodations</p>
+            <h2 class="section-title">Our Signature Rooms</h2>
+            <div class="section-line"></div>
+        </div>
+        <div class="room-cards" id="roomTypeCards">
+            <!-- Loaded dynamically -->
+            <div class="room-card skeleton"></div>
+            <div class="room-card skeleton"></div>
+            <div class="room-card skeleton"></div>
+        </div>
+        <div class="center-cta">
+            <a href="pages/rooms.html" class="btn-outline">View All Rooms</a>
+        </div>
+    </section>
+
+    <!-- SERVICES TEASER -->
+    <section class="services-teaser">
+        <div class="services-bg"></div>
+        <div class="services-content">
+            <p class="section-eyebrow light">Our Services</p>
+            <h2 class="section-title light">Curated Experiences</h2>
+            <div class="services-grid">
+                <div class="service-item">
+                    <div class="service-icon">🍽</div>
+                    <h3>Fine Dining</h3>
+                    <p>World-class cuisine crafted by Michelin-starred chefs</p>
+                </div>
+                <div class="service-item">
+                    <div class="service-icon">💆</div>
+                    <h3>Luxury Spa</h3>
+                    <p>Rejuvenate your body and mind with our wellness rituals</p>
+                </div>
+                <div class="service-item">
+                    <div class="service-icon">🏊</div>
+                    <h3>Infinity Pool</h3>
+                    <p>Swim with panoramic views of the cityscape</p>
+                </div>
+                <div class="service-item">
+                    <div class="service-icon">🚗</div>
+                    <h3>Valet & Transfer</h3>
+                    <p>Seamless airport transfers and valet parking</p>
+                </div>
+            </div>
+            <a href="pages/services.html" class="btn-light">Explore Services</a>
+        </div>
+    </section>
+
+    <!-- ABOUT TEASER -->
+    <section class="section about-teaser">
+        <div class="about-image">
+            <div class="about-img-placeholder">
+                <span>✦</span>
+            </div>
+        </div>
+        <div class="about-text">
+            <p class="section-eyebrow">Our Story</p>
+            <h2 class="section-title">A Century of<br><em>Refined Hospitality</em></h2>
+            <p>Founded in 1924, Grand Horizon Hotel has stood as a beacon of luxury and impeccable service. Our commitment to excellence has welcomed royalty, diplomats, and travellers from across the globe.</p>
+            <p>Every detail, from our hand-woven linens to our bespoke concierge service, is designed with a singular purpose: to make you feel extraordinary.</p>
+            <a href="pages/about.html" class="btn-outline">Our Heritage</a>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-top">
+            <div class="footer-brand">
+                <span class="brand-icon">✦</span>
+                <span class="brand-name">Grand Horizon</span>
+                <p>Where every stay becomes a story worth telling.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Navigation</h4>
+                <ul>
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="pages/rooms.html">Rooms</a></li>
+                    <li><a href="pages/services.html">Services</a></li>
+                    <li><a href="pages/about.html">About</a></li>
+                    <li><a href="pages/contact.html">Contact</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Guest Services</h4>
+                <ul>
+                    <li><a href="pages/login.html">My Bookings</a></li>
+                    <li><a href="pages/register.html">Register</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                </ul>
+            </div>
+            <div class="footer-contact">
+                <h4>Contact</h4>
+                <p>📍 12 Palace Road, Mumbai</p>
+                <p>📞 +91 98765 43210</p>
+                <p>✉ hello@grandhorizon.in</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2024 Grand Horizon Hotel · Hotel Management System by Sanskar Dharmadhikari (24BCE1443)</p>
+        </div>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script>
+        // Set min dates
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('heroCheckIn').min = today;
+        document.getElementById('heroCheckOut').min = today;
+        document.getElementById('heroCheckIn').value = today;
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+        document.getElementById('heroCheckOut').value = tomorrow;
+
+        function searchRooms() {
+            const checkIn = document.getElementById('heroCheckIn').value;
+            const checkOut = document.getElementById('heroCheckOut').value;
+            window.location.href = `pages/rooms.html?check_in=${checkIn}&check_out=${checkOut}`;
+        }
+
+        // Load room types
+        async function loadRoomTypes() {
+            try {
+                const res = await fetch('/api/rooms/types');
+                const types = await res.json();
+                const container = document.getElementById('roomTypeCards');
+                container.innerHTML = types.slice(0, 3).map(t => `
+                    <div class="room-card">
+                        <div class="room-card-img room-type-${t.type_id}">
+                            <span class="room-type-badge">${t.type_name}</span>
+                        </div>
+                        <div class="room-card-body">
+                            <h3>${t.type_name}</h3>
+                            <div class="room-card-meta">
+                                <span>👥 Up to ${t.capacity} guests</span>
+                            </div>
+                            <div class="room-card-price">
+                                <span class="price">₹${t.price.toLocaleString('en-IN')}</span>
+                                <span class="per-night">/ night</span>
+                            </div>
+                            <a href="pages/rooms.html" class="btn-card">View Rooms</a>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.log('API not connected yet - showing placeholder cards');
+                const container = document.getElementById('roomTypeCards');
+                const placeholders = [
+                    { name: 'Standard Room', price: '₹2,500', cap: 2, id: 1 },
+                    { name: 'Deluxe Room', price: '₹4,500', cap: 2, id: 2 },
+                    { name: 'Suite', price: '₹8,000', cap: 4, id: 3 },
+                ];
+                container.innerHTML = placeholders.map(t => `
+                    <div class="room-card">
+                        <div class="room-card-img room-type-${t.id}">
+                            <span class="room-type-badge">${t.name}</span>
+                        </div>
+                        <div class="room-card-body">
+                            <h3>${t.name}</h3>
+                            <div class="room-card-meta">
+                                <span>👥 Up to ${t.cap} guests</span>
+                            </div>
+                            <div class="room-card-price">
+                                <span class="price">${t.price}</span>
+                                <span class="per-night">/ night</span>
+                            </div>
+                            <a href="pages/rooms.html" class="btn-card">View Rooms</a>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+        loadRoomTypes();
+    </script>
+</body>
+</html>

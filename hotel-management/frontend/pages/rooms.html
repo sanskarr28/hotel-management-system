@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rooms · Grand Horizon Hotel</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand"><span class="brand-icon">✦</span><span class="brand-name">Grand Horizon</span></div>
+        <ul class="nav-links">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="rooms.html" class="active">Rooms</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="contact.html">Contact</a></li>
+        </ul>
+        <div class="nav-auth" id="navAuth">
+            <a href="login.html" class="btn-ghost">Login</a>
+            <a href="register.html" class="btn-primary">Register</a>
+        </div>
+        <div class="hamburger" onclick="toggleMenu()">☰</div>
+    </nav>
+
+    <div class="page-header">
+        <span class="section-eyebrow">Accommodations</span>
+        <h1>Our Rooms</h1>
+    </div>
+
+    <!-- Search Bar -->
+    <div style="background:white; border-bottom:1px solid #e0d8c8; padding:1.5rem 4rem;">
+        <div style="max-width:1200px; margin:0 auto; display:flex; gap:1rem; align-items:flex-end; flex-wrap:wrap;">
+            <div class="form-group" style="margin:0; flex:1; min-width:160px;">
+                <label>Check In</label>
+                <input type="date" id="checkIn">
+            </div>
+            <div class="form-group" style="margin:0; flex:1; min-width:160px;">
+                <label>Check Out</label>
+                <input type="date" id="checkOut">
+            </div>
+            <div class="form-group" style="margin:0; flex:1; min-width:160px;">
+                <label>Room Type</label>
+                <select id="typeFilter">
+                    <option value="">All Types</option>
+                </select>
+            </div>
+            <button class="btn-book" onclick="searchRooms()" style="margin-bottom:0; height:44px;">Search</button>
+            <button class="btn-book" onclick="clearSearch()" style="margin-bottom:0; height:44px; background:var(--gray);">Clear</button>
+        </div>
+    </div>
+
+    <!-- Rooms Grid -->
+    <div style="max-width:1200px; margin:0 auto; padding:3rem 4rem;">
+        <div id="alertBox"></div>
+        <p id="resultsInfo" style="color:var(--gray); font-size:0.85rem; margin-bottom:1.5rem;"></p>
+        <div class="room-cards" id="roomsGrid">
+            <div class="room-card skeleton"></div>
+            <div class="room-card skeleton"></div>
+            <div class="room-card skeleton"></div>
+            <div class="room-card skeleton"></div>
+        </div>
+        <div id="emptyState" style="display:none; text-align:center; padding:4rem;">
+            <p style="font-size:3rem;">🏨</p>
+            <h3 style="font-family:var(--font-display); color:var(--navy); font-size:1.8rem;">No Rooms Available</h3>
+            <p style="color:var(--gray);">Try different dates or room type.</p>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div class="modal-overlay" id="bookingModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <h2>Book Room</h2>
+            <div id="modalRoomInfo" style="background:var(--cream); padding:1rem; margin-bottom:1.5rem; border-left:3px solid var(--gold);">
+            </div>
+            <div id="modalAlert"></div>
+            <div class="form-group">
+                <label>Check In Date</label>
+                <input type="date" id="modalCheckIn">
+            </div>
+            <div class="form-group">
+                <label>Check Out Date</label>
+                <input type="date" id="modalCheckOut">
+            </div>
+            <div id="priceSummary" style="background:var(--navy); color:var(--cream); padding:1rem; margin-bottom:1rem; display:none;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:0.3rem;">
+                    <span style="font-size:0.85rem; color:var(--gray);">Duration</span>
+                    <span id="summaryDays"></span>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="font-size:0.85rem; color:var(--gray);">Total Amount</span>
+                    <span id="summaryAmount" style="color:var(--gold); font-family:var(--font-display); font-size:1.3rem;"></span>
+                </div>
+            </div>
+            <button class="btn-submit" onclick="confirmBooking()">Confirm Booking</button>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-bottom"><p>© 2024 Grand Horizon Hotel</p></div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    <script>
+        let selectedRoomId = null;
+        let selectedRoomPrice = 0;
+        let allRooms = [];
+
+        // Set dates from URL or defaults
+        const params = new URLSearchParams(window.location.search);
+        const today = new Date().toISOString().split('T')[0];
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+        document.getElementById('checkIn').value = params.get('check_in') || today;
+        document.getElementById('checkOut').value = params.get('check_out') || tomorrow;
+        document.getElementById('checkIn').min = today;
+        document.getElementById('checkOut').min = today;
+
+        async function loadRoomTypes() {
+            try {
+                const types = await apiFetch('/api/rooms/types');
+                const sel = document.getElementById('typeFilter');
+                types.forEach(t => {
+                    sel.innerHTML += `<option value="${t.type_id}">${t.type_name}</option>`;
+                });
+            } catch(e) {}
+        }
+
+        async function searchRooms() {
+            const checkIn = document.getElementById('checkIn').value;
+            const checkOut = document.getElementById('checkOut').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+            const grid = document.getElementById('roomsGrid');
+            const empty = document.getElementById('emptyState');
+            const info = document.getElementById('resultsInfo');
+
+            grid.innerHTML = '<div class="room-card skeleton"></div>'.repeat(4);
+            empty.style.display = 'none';
+
+            try {
+                let url = `/api/rooms/available?check_in=${checkIn}&check_out=${checkOut}`;
+                allRooms = await apiFetch(url);
+                if (typeFilter) allRooms = allRooms.filter(r => r.type_id == typeFilter);
+
+                info.textContent = `${allRooms.length} room(s) available`;
+                renderRooms(allRooms, checkIn, checkOut);
+            } catch(e) {
+                showAlert(document.getElementById('alertBox'), e.message);
+                grid.innerHTML = '';
+            }
+        }
+
+        function renderRooms(rooms, checkIn, checkOut) {
+            const grid = document.getElementById('roomsGrid');
+            const empty = document.getElementById('emptyState');
+            if (!rooms.length) {
+                grid.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            const colors = ['room-type-1','room-type-2','room-type-3','room-type-4'];
+            grid.innerHTML = rooms.map(r => `
+                <div class="room-card">
+                    <div class="room-card-img ${colors[(r.type_id-1)%4]}">
+                        <span class="room-type-badge">${r.type_name}</span>
+                    </div>
+                    <div class="room-card-body">
+                        <h3>Room ${r.room}</h3>
+                        <div class="room-card-meta">
+                            <span>👥 Up to ${r.capacity} guests</span> &nbsp;·&nbsp;
+                            ${badge(r.status)}
+                        </div>
+                        <div class="room-card-price">
+                            <span class="price">₹${Number(r.price).toLocaleString('en-IN')}</span>
+                            <span class="per-night">/ night</span>
+                        </div>
+                        <button class="btn-card" onclick="openBooking(${r.room_id}, '${r.room}', ${r.price}, '${r.type_name}', '${checkIn}', '${checkOut}')">
+                            Book This Room
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openBooking(roomId, roomName, price, typeName, checkIn, checkOut) {
+            if (!isLoggedIn()) {
+                window.location.href = `/pages/login.html`;
+                return;
+            }
+            selectedRoomId = roomId;
+            selectedRoomPrice = price;
+            document.getElementById('modalRoomInfo').innerHTML = `
+                <strong style="font-family:var(--font-display); font-size:1.1rem;">Room ${roomName}</strong><br>
+                <span style="color:var(--gray); font-size:0.85rem;">${typeName} · ₹${Number(price).toLocaleString('en-IN')} / night</span>
+            `;
+            document.getElementById('modalCheckIn').value = checkIn;
+            document.getElementById('modalCheckOut').value = checkOut;
+            updatePriceSummary();
+            document.getElementById('bookingModal').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('bookingModal').classList.remove('open');
+            selectedRoomId = null;
+        }
+
+        function updatePriceSummary() {
+            const ci = document.getElementById('modalCheckIn').value;
+            const co = document.getElementById('modalCheckOut').value;
+            if (ci && co) {
+                const days = Math.ceil((new Date(co) - new Date(ci)) / 86400000);
+                if (days > 0) {
+                    const total = days * selectedRoomPrice;
+                    document.getElementById('summaryDays').textContent = `${days} night(s)`;
+                    document.getElementById('summaryAmount').textContent = `₹${Number(total).toLocaleString('en-IN')}`;
+                    document.getElementById('priceSummary').style.display = 'block';
+                }
+            }
+        }
+
+        document.getElementById('modalCheckIn').addEventListener('change', updatePriceSummary);
+        document.getElementById('modalCheckOut').addEventListener('change', updatePriceSummary);
+
+        async function confirmBooking() {
+            const alert = document.getElementById('modalAlert');
+            const checkIn = document.getElementById('modalCheckIn').value;
+            const checkOut = document.getElementById('modalCheckOut').value;
+            if (!checkIn || !checkOut) return showAlert(alert, 'Select check-in and check-out dates');
+            if (new Date(checkOut) <= new Date(checkIn)) return showAlert(alert, 'Check-out must be after check-in');
+            try {
+                const res = await apiFetch('/api/bookings', {
+                    method: 'POST',
+                    body: JSON.stringify({ room_id: selectedRoomId, check_in: checkIn, check_out: checkOut })
+                });
+                closeModal();
+                showAlert(document.getElementById('alertBox'), `Booking confirmed! ID: #${res.booking_id}. Amount: ₹${Number(res.amount).toLocaleString('en-IN')}`, 'success');
+                setTimeout(() => window.location.href = '/pages/my-bookings.html', 2000);
+            } catch(err) {
+                showAlert(alert, err.message);
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('checkIn').value = today;
+            document.getElementById('checkOut').value = tomorrow;
+            document.getElementById('typeFilter').value = '';
+            searchRooms();
+        }
+
+        loadRoomTypes();
+        searchRooms();
+        updateNavAuth();
+    </script>
+</body>
+</html>

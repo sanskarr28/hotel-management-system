@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users · Admin</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div><span class="brand-icon">✦</span> <span class="brand-name">Grand Horizon</span></div>
+            <small>Admin Panel</small>
+        </div>
+        <ul class="sidebar-nav">
+            <li><a href="admin-dashboard.html">📊 Dashboard</a></li>
+            <li><a href="admin-bookings.html">📋 Bookings</a></li>
+            <li><a href="admin-rooms.html">🏠 Rooms</a></li>
+            <li><a href="admin-users.html" class="active">👥 Users</a></li>
+            <li class="sep"></li>
+            <li><a href="../index.html">🌐 View Site</a></li>
+            <li><a href="#" onclick="adminLogout()">🚪 Logout</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="dashboard-header">
+            <div>
+                <h1>User Management</h1>
+                <p style="color:var(--gray); font-size:0.85rem;">All registered guests</p>
+            </div>
+        </div>
+
+        <div id="alertBox"></div>
+
+        <div class="table-container">
+            <div class="table-header">
+                <h3>Registered Users</h3>
+                <span id="userCount" style="color:var(--gray); font-size:0.85rem;"></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="usersBody">
+                    <tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--gray);">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script src="../js/main.js"></script>
+<script>
+    if (!isAdmin()) window.location.href = '/pages/admin-login.html';
+
+    async function adminFetch(url, options = {}) {
+        const token = getAdminToken();
+        const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...(options.headers || {}) };
+        const res = await fetch(url, { ...options, headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        return data;
+    }
+
+    async function loadUsers() {
+        try {
+            const users = await adminFetch('/api/users/all');
+            document.getElementById('userCount').textContent = `${users.length} user(s)`;
+            document.getElementById('usersBody').innerHTML = users.map(u => `
+                <tr>
+                    <td>#${u.user_id}</td>
+                    <td><strong>${u.name}</strong></td>
+                    <td>${u.email}</td>
+                    <td>${u.phone}</td>
+                    <td>
+                        <button class="btn-sm btn-delete" onclick="deleteUser(${u.user_id}, '${u.name}')">Delete</button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--gray);">No users registered</td></tr>';
+        } catch(e) {
+            document.getElementById('usersBody').innerHTML = `<tr><td colspan="5" style="color:var(--danger); padding:1rem;">${e.message}</td></tr>`;
+        }
+    }
+
+    async function deleteUser(id, name) {
+        if (!confirm(`Delete user "${name}" (ID: ${id})? This will also delete their booking history.`)) return;
+        try {
+            await adminFetch(`/api/users/${id}`, { method: 'DELETE' });
+            showAlert(document.getElementById('alertBox'), `User "${name}" deleted.`, 'success');
+            loadUsers();
+        } catch(e) {
+            showAlert(document.getElementById('alertBox'), e.message);
+        }
+    }
+
+    loadUsers();
+</script>
+</body>
+</html>

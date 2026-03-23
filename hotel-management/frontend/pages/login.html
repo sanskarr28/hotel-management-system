@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login · Grand Horizon Hotel</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body style="background: var(--navy); min-height:100vh; display:flex; align-items:center; justify-content:center;">
+
+<div class="form-container" style="margin:0; background:white;">
+    <div class="form-header">
+        <a href="../index.html" style="display:block; margin-bottom:1rem; color:var(--gold); font-size:0.8rem; letter-spacing:0.2em; text-transform:uppercase;">← Grand Horizon</a>
+        <span class="section-eyebrow">Welcome Back</span>
+        <h1>Sign In</h1>
+    </div>
+    <div id="alertBox"></div>
+    <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="email" placeholder="your@email.com">
+    </div>
+    <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Enter your password">
+    </div>
+    <button class="btn-submit" onclick="doLogin()">Sign In</button>
+    <div class="form-link">
+        New guest? <a href="register.html">Create Account</a>
+    </div>
+    <div class="form-link" style="margin-top:0.5rem;">
+        <a href="admin-login.html" style="color:var(--gray); font-size:0.8rem;">Admin Login →</a>
+    </div>
+</div>
+
+<script src="../js/main.js"></script>
+<script>
+    // Redirect if already logged in
+    if (isLoggedIn()) window.location.href = '/pages/my-bookings.html';
+
+    async function doLogin() {
+        const alert = document.getElementById('alertBox');
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        if (!email || !password) return showAlert(alert, 'Please fill all fields');
+        try {
+            const data = await apiFetch('/api/users/login', {
+                method: 'POST',
+                body: JSON.stringify({ email, password })
+            });
+            localStorage.setItem('userToken', data.token);
+            localStorage.setItem('userData', JSON.stringify(data.user));
+            showAlert(alert, 'Login successful! Redirecting...', 'success');
+            setTimeout(() => window.location.href = '/pages/my-bookings.html', 1000);
+        } catch (err) {
+            showAlert(alert, err.message);
+        }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

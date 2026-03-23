@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Bookings · Admin</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div><span class="brand-icon">✦</span> <span class="brand-name">Grand Horizon</span></div>
+            <small>Admin Panel</small>
+        </div>
+        <ul class="sidebar-nav">
+            <li><a href="admin-dashboard.html">📊 Dashboard</a></li>
+            <li><a href="admin-bookings.html" class="active">📋 Bookings</a></li>
+            <li><a href="admin-rooms.html">🏠 Rooms</a></li>
+            <li><a href="admin-users.html">👥 Users</a></li>
+            <li class="sep"></li>
+            <li><a href="../index.html">🌐 View Site</a></li>
+            <li><a href="#" onclick="adminLogout()">🚪 Logout</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="dashboard-header">
+            <div>
+                <h1>Booking Records</h1>
+                <p style="color:var(--gray); font-size:0.85rem;">Approve, reject or review all reservations</p>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+                <select id="statusFilter" onchange="filterBookings()" style="padding:0.5rem 1rem; border:1px solid #e0d8c8; background:white; font-family:var(--font-body); font-size:0.85rem;">
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="alertBox"></div>
+
+        <div class="table-container">
+            <div class="table-header">
+                <h3>All Bookings</h3>
+                <span id="totalCount" style="color:var(--gray); font-size:0.85rem;"></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Guest</th>
+                        <th>Contact</th>
+                        <th>Room</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="bookingsBody">
+                    <tr><td colspan="10" style="text-align:center; padding:2rem; color:var(--gray);">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script src="../js/main.js"></script>
+<script>
+    if (!isAdmin()) window.location.href = '/pages/admin-login.html';
+
+    let allBookings = [];
+
+    async function adminFetch(url, options = {}) {
+        const token = getAdminToken();
+        const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...(options.headers || {}) };
+        const res = await fetch(url, { ...options, headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Request failed');
+        return data;
+    }
+
+    async function loadBookings() {
+        try {
+            allBookings = await adminFetch('/api/bookings/all');
+            filterBookings();
+        } catch(e) {
+            document.getElementById('bookingsBody').innerHTML = `<tr><td colspan="10" style="color:var(--danger); padding:1rem;">${e.message}</td></tr>`;
+        }
+    }
+
+    function filterBookings() {
+        const filter = document.getElementById('statusFilter').value;
+        const filtered = filter ? allBookings.filter(b => b.status === filter) : allBookings;
+        document.getElementById('totalCount').textContent = `${filtered.length} booking(s)`;
+        renderTable(filtered);
+    }
+
+    function renderTable(bookings) {
+        const tbody = document.getElementById('bookingsBody');
+        if (!bookings.length) {
+            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:2rem; color:var(--gray);">No bookings found</td></tr>';
+            return;
+        }
+        tbody.innerHTML = bookings.map(b => `
+            <tr>
+                <td><strong>#${b.booking_id}</strong></td>
+                <td>${b.user_name}</td>
+                <td style="font-size:0.78rem; color:var(--gray);">${b.email}<br>${b.phone}</td>
+                <td>Room ${b.room}<br><span style="font-size:0.78rem; color:var(--gray);">${b.type_name}</span></td>
+                <td>${formatDate(b.check_in)}</td>
+                <td>${formatDate(b.check_out)}</td>
+                <td>${formatINR(b.amount)}</td>
+                <td>${badge(b.status)}</td>
+                <td>${badge(b.payment_status || 'pending')}</td>
+                <td>
+                    ${b.status === 'pending' ? `
+                        <button class="btn-sm btn-approve" onclick="updateStatus(${b.booking_id}, 'approved')">✓ Approve</button>
+                        <button class="btn-sm btn-reject" onclick="updateStatus(${b.booking_id}, 'rejected')">✗ Reject</button>
+                    ` : '-'}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function updateStatus(bookingId, status) {
+        const label = status === 'approved' ? 'approve' : 'reject';
+        if (!confirm(`Are you sure you want to ${label} booking #${bookingId}?`)) return;
+        try {
+            await adminFetch(`/api/bookings/${bookingId}/status`, {
+                method: 'PUT',
+                body: JSON.stringify({ status })
+            });
+            showAlert(document.getElementById('alertBox'), `Booking #${bookingId} ${status} successfully.`, 'success');
+            loadBookings();
+        } catch(e) {
+            showAlert(document.getElementById('alertBox'), e.message);
+        }
+    }
+
+    loadBookings();
+</script>
+</body>
+</html>
